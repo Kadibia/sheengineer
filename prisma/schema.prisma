@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MENTOR
+  MENTEE
+}
+
+enum CareerStage {
+  SECONDARY
+  UNIVERSITY
+  EARLY_CAREER
+  MID_CAREER
+  SENIOR
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  role          UserRole  @default(MENTEE)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  menteeProfile MenteeProfile?
+  menteeMatches Match[]   @relation("MenteeMatches")
+  mentorProfile MentorProfile?
+  mentorMatches Match[]   @relation("MentorMatches")
+  sessions      Session[]
+  surveys       Survey[]
+}
+
+model MenteeProfile {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location      String
+  engineeringField String
+  careerStage   CareerStage
+  learningStyle String?
+}
+
+model MentorProfile {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location      String
+  engineeringField String
+  careerStage   CareerStage
+  yearsOfExperience Int
+  availability   String?
+}
+
+model Match {
+  id              String   @id @default(cuid())
+  menteeId        String
+  mentorId        String
+  matchScore      Float
+  status          String   @default("PENDING")
+  mentee          User     @relation("MenteeMatches", fields: [menteeId], references: [id])
+  mentor          User     @relation("MentorMatches", fields: [mentorId], references: [id])
+  sessions        Session[]
+  @@unique([menteeId, mentorId])
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  matchId     String
+  userId      String
+  date        DateTime
+  duration    Int
+  notes       String?
+  match       Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+}
+
+model Survey {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  surveyType      String
+  responses       Json
+  completedAt     DateTime @default(now())
+  @@unique([userId, surveyType])
+}
